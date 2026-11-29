@@ -12,6 +12,19 @@ export type AuthResponse = {
   user: AuthUser;
 };
 
+export function loginWithPassword(
+  username: string,
+  password: string
+): Promise<AuthResponse> {
+  return apiRequest<AuthResponse>('/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({
+      username,
+      password,
+    }),
+  });
+}
+
 export function loginWithGitHub(
   code: string,
   codeVerifier: string,

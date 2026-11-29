@@ -7,6 +7,35 @@ describe('auth API', () => {
     jest.clearAllMocks();
   });
 
+  test('sends username and password to the backend', async () => {
+    const { apiRequest } = require('../src/api/client');
+    const { loginWithPassword } = require('../src/api/auth');
+
+    const authResponse = {
+      token: 'app-jwt',
+      user: {
+        id: 'user-1',
+        username: 'demo',
+        email: 'demo@example.com',
+        role: 'USER',
+      },
+    };
+
+    apiRequest.mockResolvedValue(authResponse);
+
+    await expect(
+      loginWithPassword('demo', 'demo-password')
+    ).resolves.toEqual(authResponse);
+
+    expect(apiRequest).toHaveBeenCalledWith('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({
+        username: 'demo',
+        password: 'demo-password',
+      }),
+    });
+  });
+
   test('sends GitHub authorization code to the backend', async () => {
     const { apiRequest } = require('../src/api/client');
     const { loginWithGitHub } = require('../src/api/auth');

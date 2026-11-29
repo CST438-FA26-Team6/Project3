@@ -108,9 +108,6 @@ Username: demo
 Password: demo-password
 ```
 
-The demo account has the normal `USER` role and is intended only for
-demonstration and testing.
-
 ## 4. Start the frontend in Terminal 2
 
 ```bash
@@ -148,8 +145,8 @@ npm test -- --runInBand
 npx expo export --platform web
 ```
 
-The test command should report 13 passing suites and 54 passing tests. The web
-export should finish successfully and create the ignored `dist` directory.
+The Jest test suite should complete successfully. The web export should finish
+successfully and create the ignored `dist` directory.
 
 ## 7. Run the backend checks
 

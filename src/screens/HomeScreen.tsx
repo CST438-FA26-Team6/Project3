@@ -20,6 +20,7 @@ interface Props {
   loading?: boolean;
   error?: string | null;
   onSearch?: () => void;
+  onSettings?: () => void;
   onEdit?: (entryId: number) => void;
 
   // TEMPORARY: Remove this after connecting real library data.
@@ -49,6 +50,7 @@ export default function HomeScreen({
   loading = false,
   error = null,
   onSearch,
+  onSettings,
   onEdit,
   isPreview = false,
 }: Props) {
@@ -73,6 +75,22 @@ export default function HomeScreen({
       <StatusBar style="light" />
 
       <View style={styles.header}>
+        {onSettings && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open settings"
+            onPress={onSettings}
+            style={({ pressed }) => [
+              styles.settingsButton,
+              pressed && styles.pressedButton,
+            ]}
+          >
+            <Text style={styles.settingsIcon}>
+              ⚙
+            </Text>
+          </Pressable>
+        )}
+
         <Text style={styles.appName}>
           Anime & Manga Tracker
         </Text>
@@ -252,6 +270,7 @@ const styles = StyleSheet.create({
     paddingTop: 42,
     paddingBottom: 30,
     alignItems: 'center',
+    position: 'relative',
   },
   appName: {
     color: '#ffffff',
@@ -264,6 +283,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     marginTop: 8,
     textAlign: 'center',
+  },
+  settingsButton: {
+    position: 'absolute',
+    right: 24,
+    top: 36,
+    width: 48,
+    height: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 24,
+  },
+  settingsIcon: {
+    color: '#51427e',
+    fontSize: 26,
   },
   content: {
     flexGrow: 1,

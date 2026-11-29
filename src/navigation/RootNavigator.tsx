@@ -1,16 +1,16 @@
-
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-import { getToken } from '../auth/tokenStore';
+import {clearToken,getToken,} from '../auth/tokenStore';
 import { updateLibraryEntry } from '../api/library';
 import HomeScreen from '../screens/HomeScreen';
 import SearchScreen from '../screens/SearchScreen';
 import LoginScreen from '../screens/LoginScreen';
 import EditLibraryScreen from '../screens/EditLibraryScreen';
+import SettingsScreen from '../screens/SettingsScreen';
 import type { LibraryEntry } from '../types/library';
 import type { RootStackParamList } from './types';
 
@@ -137,6 +137,9 @@ export default function RootNavigator() {
               onSearch={() =>
                 navigation.navigate('SearchTitles')
               }
+              onSettings={() =>
+                navigation.navigate('Settings')
+              }
               onEdit={(entryId) =>
                 navigation.navigate('EditLibrary', {
                   entryId,
@@ -173,6 +176,25 @@ export default function RootNavigator() {
               />
             );
           }}
+        </Stack.Screen>
+
+        <Stack.Screen name="Settings">
+          {({ navigation }) => (
+            <SettingsScreen
+              onBack={() => navigation.goBack()}
+              onSignedOut={async () => {
+                await clearToken();
+                navigation.reset({
+                  index: 0,
+                  routes: [
+                    {
+                      name: 'Login',
+                    },
+                  ],
+                });
+              }}
+            />
+          )}
         </Stack.Screen>
       </Stack.Navigator>
     </NavigationContainer>

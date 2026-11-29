@@ -142,7 +142,7 @@ npx expo start --web --clear
 npm test -- --runInBand
 ```
 
-A successful run currently reports 13 passing suites and 53 passing tests.
+A successful run currently reports 13 passing suites and 54 passing tests.
 
 Verify the production web build:
 
@@ -152,12 +152,14 @@ npx expo export --platform web
 
 ## Android emulator
 
-An Android emulator reaches the computer's backend through `10.0.2.2`, not
-`localhost`. Change the local frontend `.env` to:
+Keep the local frontend `.env` set to:
 
 ```env
-EXPO_PUBLIC_API_URL=http://10.0.2.2:8080
+EXPO_PUBLIC_API_URL=http://localhost:8080
 ```
+
+The API client automatically changes `localhost` to `10.0.2.2` when the app
+runs in an Android emulator. Web continues to use `localhost`.
 
 Then start a previously installed development build:
 

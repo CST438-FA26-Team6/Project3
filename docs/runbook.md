@@ -113,7 +113,7 @@ npm test -- --runInBand
 npx expo export --platform web
 ```
 
-The test command should report 13 passing suites and 53 passing tests. The web
+The test command should report 13 passing suites and 54 passing tests. The web
 export should finish successfully and create the ignored `dist` directory.
 
 ## 7. Run the backend checks
@@ -164,8 +164,8 @@ failures, also confirm `java -version` reports Java 21.
 
 ### Android cannot reach localhost
 
-Use `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` for an Android emulator and
-restart Expo.
+Keep `EXPO_PUBLIC_API_URL=http://localhost:8080` and restart Expo. The API
+client automatically uses `10.0.2.2` when running in an Android emulator.
 
 ## Visitor command log
 

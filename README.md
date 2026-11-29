@@ -57,24 +57,58 @@ The clone order does not matter, but the applications must be started in this
 order:
 
 1. Start the backend API and PostgreSQL with Docker Compose.
-2. Confirm `http://localhost:8080/health` returns `{"status":"UP"}`.
+2. Confirm `http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
 3. Start the frontend with Expo.
 
 The backend must be ready first because the frontend sends its API requests to
 `http://localhost:8080`.
 
 ## Terminal 1: Start the backend
+
 Make sure docker is running.
+
 ```bash
 cd /path/to/Project3-workspace/Project3-backend
 cp .env.example .env
+```
+
+Generate a development-only JWT signing key.
+
+On Windows PowerShell:
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+:ToBase64String($bytes)
+$rng.Dispose()
+```
+
+On macOS or Linux:
+
+```bash
+openssl rand -base64 32
+```
+
+Copy the generated value into the backend `.env`:
+
+```env
+APP_JWT_SECRET_BASE64=<generated-value>
+```
+
+Use this key only for local development. CI and production use separate JWT
+signing keys.
+
+Then start the backend:
+
+```bash
 docker compose up --build
 ```
 
 When startup completes, verify the API from another terminal:
 
 ```bash
-curl http://localhost:8080/health
+curl http://localhost:8080/actuator/health
 ```
 
 Expected response:
@@ -96,9 +130,7 @@ npx expo start --web
 ```
 
 Expo opens the web app at approximately `http://localhost:8081`. The frontend
-uses `EXPO_PUBLIC_API_URL=http://localhost:8080` to reach the local backend.
-
-The frontend runs directly with Expo; it does not need its own Dockerfile.
+uses `EXPO_PUBLIC_API_URL=http://ectly with Expo; it does not need its own Dockerfile.
 Docker Compose runs the backend API and PostgreSQL.
 
 ## OAuth configuration
@@ -123,7 +155,7 @@ npx expo start --web --clear
 npm test -- --runInBand
 ```
 
-A successful run currently reports 9 passing suites and 32 passing tests.
+A successful run should report that all frontend test suites and tests passed.
 
 Verify the production web build:
 

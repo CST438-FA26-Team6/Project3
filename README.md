@@ -57,7 +57,7 @@ The clone order does not matter, but the applications must be started in this
 order:
 
 1. Start the backend API and PostgreSQL with Docker Compose.
-2. Confirm `http://localhost:8080/actuator/health` returns `{"status":"UP"}`.
+2. Confirm `http://localhost:8080/actuator/health` reports `UP`.
 3. Start the frontend with Expo.
 
 The backend must be ready first because the frontend sends its API requests to
@@ -80,7 +80,7 @@ On Windows PowerShell:
 $bytes = New-Object byte[] 32
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
 $rng.GetBytes($bytes)
-:ToBase64String($bytes)
+[Convert]::ToBase64String($bytes)
 $rng.Dispose()
 ```
 
@@ -119,6 +119,25 @@ Expected response:
 
 The backend README explains how to load the included sample anime and manga.
 
+## Demo username and password
+
+After starting the backend, load its seed data from the backend folder:
+
+```bash
+docker compose exec -T db sh -c \
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < scripts/seed.sql
+```
+
+The login screen accepts the following public demo credentials:
+
+```text
+Username: demo
+Password: demo-password
+```
+
+The demo account has the normal `USER` role. Google and GitHub remain
+available as additional sign-in options.
+
 ## Terminal 2: Start the frontend
 
 ```bash
@@ -130,7 +149,9 @@ npx expo start --web
 ```
 
 Expo opens the web app at approximately `http://localhost:8081`. The frontend
-uses `EXPO_PUBLIC_API_URL=http://ectly with Expo; it does not need its own Dockerfile.
+uses `EXPO_PUBLIC to reach the local backend.
+
+The frontend runs directly with Expo; it does not need its own Dockerfile.
 Docker Compose runs the backend API and PostgreSQL.
 
 ## OAuth configuration
@@ -155,7 +176,7 @@ npx expo start --web --clear
 npm test -- --runInBand
 ```
 
-A successful run should report that all frontend test suites and tests passed.
+A successful run currently reports 13 passing suites and 54 passing tests.
 
 Verify the production web build:
 
@@ -165,12 +186,14 @@ npx expo export --platform web
 
 ## Android emulator
 
-An Android emulator reaches the computer's backend through `10.0.2.2`, not
-`localhost`. Change the local frontend `.env` to:
+Keep the local frontend `.env` set to:
 
 ```env
-EXPO_PUBLIC_API_URL=http://10.0.2.2:8080
+EXPO_PUBLIC_API_URL=http://localhost:8080
 ```
+
+The API client automatically changes `localhost` to `10.0.2.2` when the app
+runs in an Android emulator. Web continues to use `localhost`.
 
 Then start a previously installed development build:
 

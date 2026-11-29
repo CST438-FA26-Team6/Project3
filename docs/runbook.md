@@ -46,11 +46,42 @@ Both commands should report `main`.
 ```bash
 cd /path/to/Project3-workspace/Project3-backend
 cp .env.example .env
+```
+
+Generate a development-only JWT signing key.
+
+On Windows PowerShell:
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+:ToBase64String($bytes)
+$rng.Dispose()
+```
+
+On macOS or Linux:
+
+```bash
+openssl rand -base64 32
+```
+
+Copy the generated value into the backend `.env`:
+
+```env
+APP_JWT_SECRET_BASE64=<generated-value>
+```
+
+Use this key only for local development. CI and production use separate JWT
+signing keys.
+
+Then start the backend:
+
+```bash
 docker compose up --build
 ```
 
-Leave that terminal running. In another terminal, verify the API using the
-Spring Boot Actuator health endpoint:
+Leave that terminal running. In another terminal, verify the API:
 
 ```bash
 curl http://localhost:8080/actuator/health
@@ -62,7 +93,23 @@ Expected response:
 {"status":"UP"}
 ```
 
-Follow the backend README if you want to load the sample titles.
+Load the backend seed data so the sample titles and demo account are
+available:
+
+```bash
+docker compose exec -T db sh -c \
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < scripts/seed.sql
+```
+
+Use these public demo credentials on the frontend login screen:
+
+```text
+Username: demo
+Password: demo-password
+```
+
+The demo account has the normal `USER` role and is intended only for
+demonstration and testing.
 
 ## 4. Start the frontend in Terminal 2
 
@@ -101,8 +148,8 @@ npm test -- --runInBand
 npx expo export --platform web
 ```
 
-The Jest test suite should complete successfully. The web export should finish
-successfully and create the ignored `dist` directory.
+The test command should report 13 passing suites and 54 passing tests. The web
+export should finish successfully and create the ignored `dist` directory.
 
 ## 7. Run the backend checks
 
@@ -111,6 +158,12 @@ Keep Docker Desktop running:
 ```bash
 cd /path/to/Project3-workspace/Project3-backend
 ./gradlew clean check
+```
+
+On Windows PowerShell:
+
+```powershell
+.\gradlew.bat clean check
 ```
 
 The command should end with `BUILD SUCCESSFUL`.
@@ -198,8 +251,8 @@ Never commit the replacement value.
 
 ### JWT signing key
 
-Local development, GitHub Actions CI, and Render production must use separate
-JWT signing keys.
+Local development, GitHub Actions CI, Dependabot CI, and Render production
+must have access to the appropriate JWT signing configuration.
 
 The backend variable is:
 
@@ -207,7 +260,13 @@ The backend variable is:
 APP_JWT_SECRET_BASE64
 ```
 
-For CI, replace the `APP_JWT_SECRET_BASE64` GitHub Actions repository secret.
+For normal CI, replace the `APP_JWT_SECRET_BASE64` GitHub Actions repository
+secret.
+
+Because Dependabot-triggered workflows use Dependabot secrets, also configure
+the CI-only `APP_JWT_SECRET_BASE64` value as a Dependabot repository secret.
+
+Do not use the Render production signing key for CI or Dependabot.
 
 For production, replace the `APP_JWT_SECRET_BASE64` environment variable in
 the backend Render service.
@@ -329,10 +388,25 @@ docker compose up --build
 
 This starts the backend with the local PostgreSQL development environment.
 
+### Dependabot backend checks fail at JWT startup
+
+If a Dependabot pull request fails with an error that
+`APP_JWT_SECRET_BASE64` does not decode to at least 32 bytes, confirm the
+backend repository has an `APP_JWT_SECRET_BASE64` Dependabot secret containing
+the CI-only signing key.
+
+Do not use the Render production JWT key for this purpose.
+
 ### Android cannot reach localhost
 
-Use `EXPO_PUBLIC_API_URL=http://10.0.2.2:8080` for an Android emulator and
-restart Expo.
+Keep the frontend `.env` set to:
+
+```env
+EXPO_PUBLIC_API_URL=http://localhost:8080
+```
+
+The API client automatically uses `10.0.2.2` when running in an Android
+emulator. Web continues to use `localhost`.
 
 ### OAuth login fails locally
 

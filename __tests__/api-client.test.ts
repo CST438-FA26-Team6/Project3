@@ -128,4 +128,29 @@ describe('API client', () => {
       'API request failed with status 404'
     );
   });
+
+  test('uses the host loopback address from an Android emulator', async () => {
+    jest.doMock('react-native', () => ({
+      Platform: { OS: 'android' },
+    }));
+
+    const mockResponse = {
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue({ success: true }),
+    };
+
+    (globalThis.fetch as jest.Mock).mockResolvedValue(mockResponse);
+
+    const { apiRequest } = require('../src/api/client');
+
+    await apiRequest('/api/test');
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      'http://10.0.2.2:8080/api/test',
+      expect.objectContaining({
+        headers: expect.any(Headers),
+      })
+    );
+  });
 });

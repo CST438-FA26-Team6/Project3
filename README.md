@@ -57,7 +57,7 @@ The clone order does not matter, but the applications must be started in this
 order:
 
 1. Start the backend API and PostgreSQL with Docker Compose.
-2. Confirm `http://localhost:8080/health` returns `{"status":"UP"}`.
+2. Confirm `http://localhost:8080/actuator/health` reports `UP`.
 3. Start the frontend with Expo.
 
 The backend must be ready first because the frontend sends its API requests to
@@ -74,7 +74,7 @@ docker compose up --build
 When startup completes, verify the API from another terminal:
 
 ```bash
-curl http://localhost:8080/health
+curl http://localhost:8080/actuator/health
 ```
 
 Expected response:
@@ -84,6 +84,25 @@ Expected response:
 ```
 
 The backend README explains how to load the included sample anime and manga.
+
+## Demo username and password
+
+After starting the backend, load its seed data from the backend folder:
+
+```bash
+docker compose exec -T db sh -c \
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < scripts/seed.sql
+```
+
+The login screen accepts the following public demo credentials:
+
+```text
+Username: demo
+Password: demo-password
+```
+
+The demo account has the normal `USER` role. Google and GitHub remain
+available as additional sign-in options.
 
 ## Terminal 2: Start the frontend
 
@@ -123,7 +142,7 @@ npx expo start --web --clear
 npm test -- --runInBand
 ```
 
-A successful run currently reports 9 passing suites and 32 passing tests.
+A successful run currently reports 13 passing suites and 53 passing tests.
 
 Verify the production web build:
 

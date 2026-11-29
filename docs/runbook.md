@@ -52,7 +52,7 @@ docker compose up --build
 Leave that terminal running. In another terminal, verify the API:
 
 ```bash
-curl http://localhost:8080/health
+curl http://localhost:8080/actuator/health
 ```
 
 Expected response:
@@ -61,7 +61,20 @@ Expected response:
 {"status":"UP"}
 ```
 
-Follow the backend README if you want to load the sample titles.
+Load the backend seed data so the sample titles and demo account are
+available:
+
+```bash
+docker compose exec -T db sh -c \
+  'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < scripts/seed.sql
+```
+
+Use these public demo credentials on the frontend login screen:
+
+```text
+Username: demo
+Password: demo-password
+```
 
 ## 4. Start the frontend in Terminal 2
 
@@ -100,7 +113,7 @@ npm test -- --runInBand
 npx expo export --platform web
 ```
 
-The test command should report 9 passing suites and 32 passing tests. The web
+The test command should report 13 passing suites and 53 passing tests. The web
 export should finish successfully and create the ignored `dist` directory.
 
 ## 7. Run the backend checks
@@ -163,7 +176,7 @@ Record each command, its result, and any unclear instruction during testing.
 | `git clone .../Project3.git` |  |  |
 | `git clone .../Project3-backend.git` |  |  |
 | `docker compose up --build` |  |  |
-| `curl http://localhost:8080/health` |  |  |
+| `curl http://localhost:8080/actuator/health` |  |  |
 | `npm ci` |  |  |
 | `npx expo start --web` |  |  |
 | `npm test -- --runInBand` |  |  |

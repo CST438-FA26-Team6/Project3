@@ -64,10 +64,44 @@ The backend must be ready first because the frontend sends its API requests to
 `http://localhost:8080`.
 
 ## Terminal 1: Start the backend
+
 Make sure docker is running.
+
 ```bash
 cd /path/to/Project3-workspace/Project3-backend
 cp .env.example .env
+```
+
+Generate a development-only JWT signing key.
+
+On Windows PowerShell:
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+[Convert]::ToBase64String($bytes)
+$rng.Dispose()
+```
+
+On macOS or Linux:
+
+```bash
+openssl rand -base64 32
+```
+
+Copy the generated value into the backend `.env`:
+
+```env
+APP_JWT_SECRET_BASE64=<generated-value>
+```
+
+Use this key only for local development. CI and production use separate JWT
+signing keys.
+
+Then start the backend:
+
+```bash
 docker compose up --build
 ```
 
@@ -115,7 +149,7 @@ npx expo start --web
 ```
 
 Expo opens the web app at approximately `http://localhost:8081`. The frontend
-uses `EXPO_PUBLIC_API_URL=http://localhost:8080` to reach the local backend.
+uses `EXPO_PUBLIC to reach the local backend.
 
 The frontend runs directly with Expo; it does not need its own Dockerfile.
 Docker Compose runs the backend API and PostgreSQL.

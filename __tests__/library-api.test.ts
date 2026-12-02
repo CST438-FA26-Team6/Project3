@@ -1,6 +1,9 @@
 
 import { apiRequest } from '../src/api/client';
-import { updateLibraryEntry } from '../src/api/library';
+import {
+  addLibraryEntry,
+  updateLibraryEntry,
+} from '../src/api/library';
 
 // Replace the real API client with a mock during tests.
 jest.mock('../src/api/client', () => ({
@@ -12,6 +15,33 @@ const mockApiRequest = apiRequest as jest.Mock;
 describe('Library Entry Update API', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  test('adds a title with the selected tracking status', async () => {
+    const savedEntry = {
+      id: 9,
+      titleId: 5,
+      title: 'Cowboy Bebop',
+      mediaType: 'ANIME',
+      status: 'WATCHING',
+      progress: 0,
+      total: 26,
+      rating: null,
+    };
+
+    mockApiRequest.mockResolvedValue(savedEntry);
+
+    await expect(
+      addLibraryEntry({ titleId: 5, status: 'WATCHING' })
+    ).resolves.toEqual(savedEntry);
+
+    expect(mockApiRequest).toHaveBeenCalledWith('/api/library', {
+      method: 'POST',
+      body: JSON.stringify({
+        titleId: 5,
+        status: 'WATCHING',
+      }),
+    });
   });
 
   test('sends status, progress, and rating changes', async () => {

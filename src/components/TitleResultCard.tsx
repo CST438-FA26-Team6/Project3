@@ -1,21 +1,33 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { TitleSearchResult } from '../types/title';
 
 interface Props {
   title: TitleSearchResult;
+  onPress?: (title: TitleSearchResult) => void;
 }
 
-export default function TitleResultCard({ title }: Props) {
+export default function TitleResultCard({ title, onPress }: Props) {
   return (
-    <View style={styles.card}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`View details for ${title.title}`}
+      onPress={() => onPress?.(title)}
+      style={({ pressed }) => [
+        styles.card,
+        pressed && styles.pressedCard,
+      ]}
+    >
       <Text style={styles.title}>{title.title}</Text>
-      <View style={styles.badge}>
-        <Text style={styles.badgeText}>
-          {title.mediaType === 'ANIME' ? 'Anime' : 'Manga'}
-        </Text>
+      <View style={styles.details}>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>
+            {title.mediaType === 'ANIME' ? 'Anime' : 'Manga'}
+          </Text>
+        </View>
+        <Text style={styles.viewText}>View</Text>
       </View>
-    </View>
+    </Pressable>
   );
 }
 
@@ -38,6 +50,11 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginRight: 12,
   },
+  details: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+  },
   badge: {
     backgroundColor: '#e9e5f7',
     borderRadius: 8,
@@ -48,5 +65,13 @@ const styles = StyleSheet.create({
     color: '#51427e',
     fontSize: 12,
     fontWeight: 'bold',
+  },
+  viewText: {
+    color: '#51427e',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  pressedCard: {
+    opacity: 0.75,
   },
 });

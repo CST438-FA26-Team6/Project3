@@ -101,7 +101,9 @@ export default function HomeScreen({
       </View>
 
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.heading}>My Library</Text>
+        <Text accessibilityRole="header" style={styles.heading}>
+          My Library
+        </Text>
 
         <Text style={styles.description}>
           Track your anime and manga collection.

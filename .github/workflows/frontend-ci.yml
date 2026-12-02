@@ -32,6 +32,14 @@ jobs:
       - name: Run Jest tests
         run: npm test -- --runInBand
 
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run PRD-4 end-to-end test
+        env:
+          EXPO_PUBLIC_API_URL: http://localhost:8080
+        run: npm run test:e2e
+
       - name: Build Expo web
         env:
           EXPO_PUBLIC_API_URL: https://anime-manga-tracker-api.onrender.com

@@ -176,7 +176,17 @@ npx expo start --web --clear
 npm test -- --runInBand
 ```
 
-A successful run currently reports 13 passing suites and 54 passing tests.
+A successful run currently reports 15 passing suites and 60 passing tests.
+
+Run the PRD-4 browser test and axe accessibility check:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+The browser installation is only required the first time. The Playwright test
+builds and serves the Expo web app automatically.
 
 Verify the production web build:
 

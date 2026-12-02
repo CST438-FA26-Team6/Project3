@@ -5,12 +5,13 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import {clearToken,getToken,} from '../auth/tokenStore';
-import { updateLibraryEntry } from '../api/library';
+import { addLibraryEntry, updateLibraryEntry } from '../api/library';
 import HomeScreen from '../screens/HomeScreen';
 import SearchScreen from '../screens/SearchScreen';
 import LoginScreen from '../screens/LoginScreen';
 import EditLibraryScreen from '../screens/EditLibraryScreen';
 import SettingsScreen from '../screens/SettingsScreen';
+import TitleDetailsScreen from '../screens/TitleDetailsScreen';
 import type { LibraryEntry } from '../types/library';
 import type { RootStackParamList } from './types';
 
@@ -58,7 +59,14 @@ function SearchTitlesRoute({
     }
   };
 
-  return <SearchScreen onBack={returnToLibrary} />;
+  return (
+    <SearchScreen
+      onBack={returnToLibrary}
+      onSelectTitle={(title) =>
+        navigation.navigate('TitleDetails', { title })
+      }
+    />
+  );
 }
 
 export default function RootNavigator() {
@@ -99,6 +107,24 @@ export default function RootNavigator() {
         entry.id === savedEntry.id ? savedEntry : entry
       )
     );
+  }
+
+  async function createLibraryEntry(
+    titleId: number,
+    status: LibraryEntry['status']
+  ): Promise<void> {
+    const savedEntry = await addLibraryEntry({
+      titleId,
+      status,
+    });
+
+    setEntries((currentEntries) => {
+      if (currentEntries.some((entry) => entry.id === savedEntry.id)) {
+        return currentEntries;
+      }
+
+      return [savedEntry, ...currentEntries];
+    });
   }
 
   if (!initialRoute) {
@@ -154,6 +180,22 @@ export default function RootNavigator() {
           name="SearchTitles"
           component={SearchTitlesRoute}
         />
+
+        <Stack.Screen name="TitleDetails">
+          {({ route, navigation }) => (
+            <TitleDetailsScreen
+              title={route.params.title}
+              onBack={() => navigation.goBack()}
+              onAdd={async (status) => {
+                await createLibraryEntry(
+                  route.params.title.id,
+                  status
+                );
+                navigation.navigate('Home');
+              }}
+            />
+          )}
+        </Stack.Screen>
 
         {/* Open the selected library entry for editing. */}
         <Stack.Screen name="EditLibrary">

@@ -145,6 +145,15 @@ npm test -- --runInBand
 npx expo export --platform web
 ```
 
+The Jest command should report 15 passing suites and 60 passing tests.
+
+Run the PRD-4 browser test and axe accessibility check:
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
 The Jest test suite should complete successfully. The web export should finish
 successfully and create the ignored `dist` directory.
 

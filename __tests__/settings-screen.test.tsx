@@ -652,7 +652,6 @@ describe('Settings Screen', () => {
         name: 'Log Out',
       })
     );
-
     expect(
       screen.getByText(
         'Are you sure you want to log out?'

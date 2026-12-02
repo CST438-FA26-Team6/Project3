@@ -46,3 +46,7 @@ yarn-error.*
 
 #jest
 coverage/
+
+# Playwright
+playwright-report/
+test-results/

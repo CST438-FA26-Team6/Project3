@@ -23,9 +23,10 @@ const filters: Array<{ label: string; value: TitleTypeFilter }> = [
 
 interface Props {
   onBack?: () => void;
+  onSelectTitle?: (title: TitleSearchResult) => void;
 }
 
-export default function SearchScreen({ onBack }: Props) {
+export default function SearchScreen({ onBack, onSelectTitle }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<TitleTypeFilter>('ALL');
   const [results, setResults] = useState<TitleSearchResult[]>([]);
@@ -83,7 +84,9 @@ export default function SearchScreen({ onBack }: Props) {
           </Pressable>
         )}
 
-        <Text style={styles.heading}>Search Titles</Text>
+        <Text accessibilityRole="header" style={styles.heading}>
+          Search Titles
+        </Text>
         <Text style={styles.description}>
           Search the catalog and filter results by media type.
         </Text>
@@ -162,7 +165,11 @@ export default function SearchScreen({ onBack }: Props) {
               {results.length} {results.length === 1 ? 'result' : 'results'}
             </Text>
             {results.map((title) => (
-              <TitleResultCard key={title.id} title={title} />
+              <TitleResultCard
+                key={title.id}
+                onPress={onSelectTitle}
+                title={title}
+              />
             ))}
           </View>
         ) : (

@@ -11,8 +11,8 @@
 | 1           | `Emiliano Gomez (@bob234-ui)` | `Jessika (@jesscococ09)` | `v0.1.0`    |
 | 2           | `Jessika (@jesscococ09) ` | `Luis Cortes (@cortes9)` | `v0.2.0`    |
 | 3           | `Luis Cortes (@cortes9)` | `Emiliano Gomez (@bob234-ui)` | `v0.3.0`    |
-| fall break  | `Emiliano Gomez (@bob234-ui)` | `Jessika (@jesscococ09)` | `v0.4.0`    |
-| 4           | `Jessika (@jesscococ09) `| `Luis Cortes (@cortes9)`| `v1.0.0`    |
+| fall break  | `Emiliano Gomez (@bob234-ui)` | `Jessika (@jesscococ09)` | `v0.3.1`    |
+| 4           | `Jessika (@jesscococ09) `| `Luis Cortes (@cortes9)`| `v0.4.0`    |
 ## Swaps
 
 If a captain cannot serve their sprint, record the swap here before the sprint starts.

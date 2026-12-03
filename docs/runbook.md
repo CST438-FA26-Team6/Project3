@@ -20,7 +20,7 @@ node --version
 npm --version
 docker --version
 docker compose version
-java -version
+java --version
 ```
 
 ## 2. Clone both repositories
@@ -197,8 +197,13 @@ The deployed backend exposes the Spring Boot Actuator health endpoint:
 Verify the deployed backend with:
 
 ```bash
-curl https://<backend-host>/actuator/health
+curl http://localhost:8080/actuator/health
 ```
+
+```text
+https://anime-manga-tracker-api.onrender.com/actuator/health
+```
+
 
 Expected response:
 
@@ -248,59 +253,168 @@ If a release includes database changes, confirm that the previous application
 version is compatible with the current database before relying on a code
 rollback.
 
-## 12. Rotate a secret
+## 12. Rotate a secret Frontend
 
 Rotate a secret if it is exposed, committed, shared incorrectly, or otherwise
 requires replacement.
 
-Never commit the replacement value.
+### Step 1: Identify the exposed secret
 
-### JWT signing key
+Before rotating anything, identify which credential was reported as exposed.
+Normally you would receive an initial alert, security notification,
+secret-scanning result, or incident report with information needed to identify
+the affected credential.
 
-Local development, GitHub Actions CI, Dependabot CI, and Render production
-must have access to the appropriate JWT signing configuration.
+Examples:
 
-The backend variable is:
+- GitHub: Check the GitHub Secret Scanning alert to see which credential was detected.
+- Google: Check the Google security notification or incident information to identify the affected credential.
+- JWT signing key: Check the secret-scanning alert or incident report for `APP_JWT_SECRET_BASE64`.
+- Database credential: Check the security alert or incident report to confirm that the production database credential is the affected secret.
+
+Identify the leak:
 
 ```text
 APP_JWT_SECRET_BASE64
-```
-
-For normal CI, replace the `APP_JWT_SECRET_BASE64` GitHub Actions repository
-secret.
-
-Because Dependabot-triggered workflows use Dependabot secrets, also configure
-the CI-only `APP_JWT_SECRET_BASE64` value as a Dependabot repository secret.
-
-Do not use the Render production signing key for CI or Dependabot.
-
-For production, replace the `APP_JWT_SECRET_BASE64` environment variable in
-the backend Render service.
-
-After rotating the production JWT signing key, previously issued application
-JWTs will no longer validate. Users must sign in again to receive new tokens.
-
-After updating production, redeploy or restart the backend and verify:
-
-```text
-/actuator/health
-```
-
-### OAuth client secret
-
-If a GitHub or Google OAuth client secret needs to be rotated:
-
-1. Rotate the secret with the OAuth provider.
-2. Replace the corresponding backend environment variable.
-3. Never place the client secret in the frontend.
-4. Redeploy or restart the backend.
-5. Verify login through the affected provider.
-
-Backend OAuth secret variables include:
-
-```text
 GITHUB_CLIENT_SECRET
 GOOGLE_WEB_CLIENT_SECRET
+Database credential
+```
+For the complete secret-rotation procedure, follow the backend runbook:
+
+https://github.com/CST438-FA26-Team6/Project3-backend/blob/main/docs/runbook.md
+
+The backend runbook covers rotation for:
+
+- `APP_JWT_SECRET_BASE64`
+- `GITHUB_CLIENT_SECRET`
+- `GOOGLE_WEB_CLIENT_SECRET`
+- Supabase database credential
+
+After the affected backend secret has been rotated and the backend has been
+redeployed, verify that the frontend can still use the affected feature.
+
+For GitHub or Google OAuth rotation, sign out and verify login through the
+affected provider.
+
+### APP_JWT_SECRET_BASE64
+
+#### Step 1: Generate a replacement key
+
+The backend uses HS256, so generate a new random 32-byte signing key and
+encode it as Base64. HS256 requires at least 256 bits of key material.
+
+On Windows PowerShell:
+
+```powershell
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($bytes)
+:ToBase64String($bytes)
+$rng.Dispose()
+```
+
+On macOS/Linux:
+
+```bash
+openssl rand -base64 32
+```
+
+Copy the key without displaying or committing it.
+
+#### Step 2: Paste the key into Render
+
+1. Log in to Render and open the dashboard.
+2. Select `anime-manga-tracker-api`.
+3. Click Environment on the left panel.
+4. Click Edit on the right of Environment Variables.
+5. Find `APP_JWT_SECRET_BASE64`.
+6. Replace the old value with the newly generated key.
+7. Click Save and Deploy.
+
+### GITHUB_CLIENT_SECRET
+
+#### Step 1: Generate a new secret
+
+1. Open the GitHub OAuth application.
+2. Sign in to GitHub with the account that owns the OAuth application.
+3. Open Settings.
+4. Open Developer settings.
+5. Select OAuth Apps.
+6. Select Anime and Manga Tracker.
+7. In the client-secret section, press Generate a new client secret.
+8. Copy the new secret without displaying or committing it.
+
+#### Step 2: Paste the secret into Render
+
+1. Log in to Render and open the dashboard.
+2. Select `anime-manga-tracker-api`.
+3. Click Environment on the left panel.
+4. Click Edit on the right of Environment Variables.
+5. Find `GITHUB_CLIENT_SECRET`.
+6. Replace the old value with the newly generated secret.
+7. Click Save and Deploy.
+
+### GOOGLE_WEB_CLIENT_SECRET
+
+#### Step 1: Generate a new secret
+
+1. Sign in to the Google Cloud Console.
+2. Select the Google Cloud project Anime and Manga Tracker.
+3. Click Clients on the left.
+4. Find Anime Manga Tracker Web.
+5. Find Client secrets.
+6. Find the old Client Secret and press the trash icon to remove it.
+7. Press the add button to generate a new secret.
+8. Copy the new secret without displaying or committing it.
+
+#### Step 2: Paste the secret into Render
+
+1. Log in to Render and open the dashboard.
+2. Select `anime-manga-tracker-api`.
+3. Click Environment on the left panel.
+4. Click Edit on the right of Environment Variables.
+5. Find `GOOGLE_WEB_CLIENT_SECRET`.
+6. Replace the old value with the newly generated secret.
+7. Click Save and Deploy.
+
+### Database credential
+
+#### Step 1: Generate a new Supabase database password
+
+1. Sign in to the Supabase Dashboard.
+2. Select the project Project 3.
+3. Select AnimeTracker.
+4. On the left side, go to Database.
+5. Select Settings under Configuration.
+6. Under Database Settings, find Database access and Password access.
+7. Press the button to reset the password.
+8. Copy the new password without displaying or committing it.
+
+#### Step 2: Update Render
+
+1. Log in to Render and open the dashboard.
+2. Select `anime-manga-tracker-api`.
+3. Click Environment on the left panel.
+4. Click Edit on the right of Environment Variables.
+5. Find the database environment variable or variables currently used by the production backend.
+6. Update the existing database configuration with the new Supabase password.
+7. Click Save and Deploy.
+
+### For each secret after replacing it
+
+Wait for the Render deployment to finish.
+
+Verify:
+
+```text
+https://anime-manga-tracker-api.onrender.com/actuator/health
+```
+
+Confirm the backend reports:
+
+```json
+{"status":"UP"}
 ```
 
 ## 13. Find production logs
@@ -330,24 +444,80 @@ Possible signs of a database problem include:
 - API operations requiring database access failing
 - unhealthy application behavior
 
-Check:
+### What the failure may look like
 
-1. Confirm the hosted database is available.
-2. Check backend logs for database connection errors.
-3. Confirm the backend database environment variables are present.
-4. Confirm database credentials were not accidentally changed or rotated.
+If the production database cannot be reached, one or more of the following may
+happen:
+
+- the backend fails to start
+- Render reports that the service is unavailable or unhealthy
+- `/actuator/health` reports `"status":"DOWN"`
+- database-backed API requests return a server error
+- the frontend cannot load database-backed data
+- Render logs show a database connection or authentication error
+
+The exact HTTP status depends on where the database failure occurs. A database
+problem does not normally result in `404 Not Found`. Check both the health
+endpoint and the Render logs instead of relying on one specific HTTP status.
+
+### Step 1: Check Supabase
+
+1. Sign in to the Supabase Dashboard.
+2. Select the project `Project 3`.
+3. Select `AnimeTracker`.
+4. Confirm the hosted database is available.
+5. Check for any database warnings or errors.
+
+### Step 2: Check the backend in Render
+
+1. Sign in to Render.
+2. Open `anime-manga-tracker-api`.
+3. Open Logs.
+4. Look for database connection or authentication errors.
+5. If the backend failed during startup, check the startup logs for the database
+   error.
+
+### Step 3: Check the database configuration
+
+1. In `anime-manga-tracker-api`, open Environment.
+2. Confirm the backend database environment variable or variables are present.
+3. Confirm the production database configuration has not been accidentally
+   removed or changed.
+4. If the Supabase database password was recently rotated, confirm the Render
+   database configuration was also updated with the new credential.
 5. Confirm the backend can reach the database host.
 
 Do not replace production database credentials with local-development
 credentials.
 
-After database connectivity is restored, verify:
+### Step 4: Check whether the backend recovered
 
-```bash
-curl https://<backend-host>/actuator/health
+After correcting the database problem, verify the production backend:
+
+```text
+https://anime-manga-tracker-api.onrender.com/actuator/health
 ```
 
-Then verify a normal API operation through the frontend.
+Expected result after recovery:
+
+```json
+{"status":"UP"}
+```
+
+If the backend still cannot connect, return to the Render logs and check the
+current database error.
+
+### Step 5: Verify a normal API operation
+
+After database connectivity is restored:
+
+1. Open the production frontend.
+2. Sign in normally.
+3. Perform a normal API operation that requires database access.
+4. Confirm the operation succeeds.
+
+If the health endpoint reports `UP` but database-backed API operations still
+fail, check the Render logs for the failing request.
 
 ## Troubleshooting
 
@@ -792,3 +962,4 @@ not replace production database credentials with local-development values.
 
 Dry Run 6 is complete when the database is available, production health
 reports UP, and a normal database-backed operation succeeds.
+

@@ -6,6 +6,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import {clearToken,getToken,} from '../auth/tokenStore';
 import { addLibraryEntry, updateLibraryEntry } from '../api/library';
+import { getUserProfile } from '../api/users';
 import HomeScreen from '../screens/HomeScreen';
 import SearchScreen from '../screens/SearchScreen';
 import LoginScreen from '../screens/LoginScreen';
@@ -50,7 +51,7 @@ const sampleLibrary: LibraryEntry[] = [
 
 function SearchTitlesRoute({
   navigation,
-}: NativeStackScreenProps<RootStackParamList, 'SearchTitles'>) {
+}: NativeStackScreenProps<RootStackParamList,'SearchTitles'>) {
   const returnToLibrary = () => {
     if (navigation.canGoBack()) {
       navigation.goBack();
@@ -81,8 +82,20 @@ export default function RootNavigator() {
   useEffect(() => {
     async function restoreSession() {
       const token = await getToken();
-
-      setInitialRoute(token ? 'Home' : 'Login');
+    //added to prevent going to home if token expired
+      if (!token) {
+        setInitialRoute('Login');
+        return;
+      }
+      try {
+        // Validate the restored token before entering the app.
+        await getUserProfile();
+        setInitialRoute('Home');
+      } catch {
+        // Remove an expired or invalid saved token.
+        await clearToken();
+        setInitialRoute('Login');
+      }
     }
 
     restoreSession();
@@ -146,7 +159,7 @@ export default function RootNavigator() {
     <NavigationContainer>
       <Stack.Navigator
         initialRouteName={initialRoute}
-        screenOptions={{ headerShown: false }}
+        screenOptions={{headerShown: false,}}
       >
         {/* Keep the existing login screen. */}
         <Stack.Screen
@@ -167,9 +180,9 @@ export default function RootNavigator() {
                 navigation.navigate('Settings')
               }
               onEdit={(entryId) =>
-                navigation.navigate('EditLibrary', {
-                  entryId,
-                })
+                navigation.navigate('EditLibrary',{
+                 entryId,
+               })
               }
             />
           )}
@@ -207,7 +220,7 @@ export default function RootNavigator() {
             return (
               <EditLibraryScreen
                 entry={selectedEntry}
-                onBack={() => navigation.goBack()}
+                onBack={() =>navigation.goBack()}
                 onSave={async (updatedEntry) => {
                   // Stay on this screen if the API request fails.
                   await saveLibraryEntry(updatedEntry);
@@ -223,7 +236,7 @@ export default function RootNavigator() {
         <Stack.Screen name="Settings">
           {({ navigation }) => (
             <SettingsScreen
-              onBack={() => navigation.goBack()}
+              onBack={() =>navigation.goBack()}
               onSignedOut={async () => {
                 await clearToken();
                 navigation.reset({

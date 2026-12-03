@@ -1,7 +1,9 @@
 import { apiRequest } from '../src/api/client';
 import {
   deleteUserAccount,
+  getAdminUsers,
   getUserProfile,
+  updateAdminUserRole,
   updateUserProfile,
 } from '../src/api/users';
 
@@ -74,5 +76,68 @@ describe('User Profile API', () => {
         method: 'DELETE',
       }
     );
+  });
+});
+
+describe('Admin User API', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  test('gets all users for an administrator', async () => {
+    const users = [
+      {
+        id: 'user-1',
+        username: 'admin-user',
+        email: 'admin@example.com',
+        role: 'ADMIN',
+      },
+      {
+        id: 'user-2',
+        username: 'regular-user',
+        email: 'user@example.com',
+        role: 'USER',
+      },
+    ];
+
+    mockApiRequest.mockResolvedValue(users);
+
+    const result = await getAdminUsers();
+
+    expect(mockApiRequest).toHaveBeenCalledWith(
+      '/api/admin/users'
+    );
+
+    expect(result).toEqual(users);
+  });
+
+  test('updates a user role', async () => {
+    const updatedUser = {
+      id: 'user-2',
+      username: 'regular-user',
+      email: 'user@example.com',
+      role: 'ADMIN',
+    };
+
+    mockApiRequest.mockResolvedValue(updatedUser);
+
+    const result = await updateAdminUserRole(
+      'user-2',
+      {
+        role: 'ADMIN',
+      }
+    );
+
+    expect(mockApiRequest).toHaveBeenCalledWith(
+      '/api/admin/users/user-2/role',
+      {
+        method: 'PATCH',
+        body: JSON.stringify({
+          role: 'ADMIN',
+        }),
+      }
+    );
+
+    expect(result).toEqual(updatedUser);
   });
 });

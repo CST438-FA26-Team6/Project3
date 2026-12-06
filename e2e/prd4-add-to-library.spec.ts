@@ -33,25 +33,40 @@ test('signed-in user adds a title to My Library', async ({ page }) => {
     });
   });
 
+  const addedEntry = {
+    id: 99,
+    titleId: 5,
+    title: 'Cowboy Bebop',
+    mediaType: 'ANIME',
+    status: 'PLAN_TO_WATCH',
+    progress: 0,
+    total: 26,
+    rating: null,
+  };
+  let libraryEntries: typeof addedEntry[] = [];
+
   await page.route('**/api/library', async (route) => {
+    if (route.request().method() === 'GET') {
+      await route.fulfill({
+        contentType: 'application/json',
+        status: 200,
+        body: JSON.stringify(libraryEntries),
+      });
+      return;
+    }
+
+    expect(route.request().method()).toBe('POST');
     expect(route.request().postDataJSON()).toEqual({
       titleId: 5,
       status: 'PLAN_TO_WATCH',
     });
 
+    libraryEntries = [addedEntry];
+
     await route.fulfill({
       contentType: 'application/json',
       status: 201,
-      body: JSON.stringify({
-        id: 99,
-        titleId: 5,
-        title: 'Cowboy Bebop',
-        mediaType: 'ANIME',
-        status: 'PLAN_TO_WATCH',
-        progress: 0,
-        total: 26,
-        rating: null,
-      }),
+      body: JSON.stringify(addedEntry),
     });
   });
 

@@ -23,6 +23,7 @@ import {
 interface Props {
   onBack: () => void;
   onSignedOut: () => void;
+  onManageTitles?: () => void;
 }
 
 type AccountAction = 'logout' | 'delete' | null;
@@ -30,6 +31,7 @@ type AccountAction = 'logout' | 'delete' | null;
 export default function SettingsScreen({
   onBack,
   onSignedOut,
+  onManageTitles,
 }: Props) {
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [username, setUsername] = useState('');
@@ -257,6 +259,22 @@ export default function SettingsScreen({
               <Text style={styles.adminDescription}>
                 Manage administrator access.
               </Text>
+
+              {onManageTitles && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Manage title records"
+                  onPress={onManageTitles}
+                  style={({ pressed }) => [
+                    styles.primaryButton,
+                    pressed && styles.pressedButton,
+                  ]}
+                >
+                  <Text style={styles.primaryButtonText}>
+                    Manage Titles
+                  </Text>
+                </Pressable>
+              )}
 
               {pendingRoleUser && (
                 <View style={styles.confirmationBox}>

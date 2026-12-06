@@ -69,4 +69,56 @@ describe('title search API', () => {
       'application/json'
     );
   });
+
+  test('updates a title through the admin endpoint', async () => {
+    const updatedTitle = {
+      id: 5,
+      title: 'Cowboy Bebop Remastered',
+      mediaType: 'ANIME',
+      total: 26,
+    };
+    (globalThis.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: jest.fn().mockResolvedValue(updatedTitle),
+    });
+
+    const { updateTitle } = require('../src/api/titles');
+
+    await expect(
+      updateTitle(5, {
+        title: 'Cowboy Bebop Remastered',
+        mediaType: 'ANIME',
+        total: 26,
+      })
+    ).resolves.toEqual(updatedTitle);
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      'http://localhost:8080/api/titles/5',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify({
+          title: 'Cowboy Bebop Remastered',
+          mediaType: 'ANIME',
+          total: 26,
+        }),
+      })
+    );
+  });
+
+  test('deletes a title through the admin endpoint', async () => {
+    (globalThis.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      status: 204,
+    });
+
+    const { deleteTitle } = require('../src/api/titles');
+
+    await expect(deleteTitle(5)).resolves.toBeUndefined();
+
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      'http://localhost:8080/api/titles/5',
+      expect.objectContaining({ method: 'DELETE' })
+    );
+  });
 });

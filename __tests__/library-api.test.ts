@@ -2,6 +2,8 @@
 import { apiRequest } from '../src/api/client';
 import {
   addLibraryEntry,
+  deleteLibraryEntry,
+  getLibraryEntries,
   updateLibraryEntry,
 } from '../src/api/library';
 
@@ -15,6 +17,35 @@ const mockApiRequest = apiRequest as jest.Mock;
 describe('Library Entry Update API', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+  });
+
+  test('loads the signed-in users library', async () => {
+    const entries = [
+      {
+        id: 9,
+        title: 'Cowboy Bebop',
+        mediaType: 'ANIME',
+        status: 'WATCHING',
+        progress: 0,
+        total: 26,
+        rating: null,
+      },
+    ];
+    mockApiRequest.mockResolvedValue(entries);
+
+    await expect(getLibraryEntries()).resolves.toEqual(entries);
+
+    expect(mockApiRequest).toHaveBeenCalledWith('/api/library');
+  });
+
+  test('removes an entry from the signed-in users library', async () => {
+    mockApiRequest.mockResolvedValue(undefined);
+
+    await expect(deleteLibraryEntry(9)).resolves.toBeUndefined();
+
+    expect(mockApiRequest).toHaveBeenCalledWith('/api/library/9', {
+      method: 'DELETE',
+    });
   });
 
   test('adds a title with the selected tracking status', async () => {

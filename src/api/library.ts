@@ -2,6 +2,10 @@
 import { apiRequest } from './client';
 import type { LibraryEntry } from '../types/library';
 
+export function getLibraryEntries(): Promise<LibraryEntry[]> {
+  return apiRequest<LibraryEntry[]>('/api/library');
+}
+
 export type CreateLibraryEntryRequest = Pick<
   LibraryEntry,
   'status'
@@ -15,6 +19,12 @@ export function addLibraryEntry(
   return apiRequest<LibraryEntry>('/api/library', {
     method: 'POST',
     body: JSON.stringify(request),
+  });
+}
+
+export function deleteLibraryEntry(entryId: number): Promise<void> {
+  return apiRequest<void>(`/api/library/${entryId}`, {
+    method: 'DELETE',
   });
 }
 

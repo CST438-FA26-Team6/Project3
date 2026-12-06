@@ -32,6 +32,7 @@ const sampleManga: LibraryEntry = {
 
 describe('Edit Library Screen', () => {
   const mockSave = jest.fn();
+  const mockDelete = jest.fn();
   const mockBack = jest.fn();
 
   beforeEach(() => {
@@ -44,6 +45,7 @@ describe('Edit Library Screen', () => {
         entry={sampleAnime}
         onBack={mockBack}
         onSave={mockSave}
+        onDelete={mockDelete}
       />
     );
 
@@ -72,6 +74,7 @@ describe('Edit Library Screen', () => {
         entry={sampleAnime}
         onBack={mockBack}
         onSave={mockSave}
+        onDelete={mockDelete}
       />
     );
 
@@ -93,7 +96,7 @@ describe('Edit Library Screen', () => {
 
     await fireEvent.press(
       screen.getByRole('button', {
-        name: 'Save Changes (Preview)',
+        name: 'Save Changes',
       })
     );
 
@@ -112,6 +115,7 @@ describe('Edit Library Screen', () => {
         entry={sampleAnime}
         onBack={mockBack}
         onSave={mockSave}
+        onDelete={mockDelete}
       />
     );
 
@@ -122,7 +126,7 @@ describe('Edit Library Screen', () => {
 
     await fireEvent.press(
       screen.getByRole('button', {
-        name: 'Save Changes (Preview)',
+        name: 'Save Changes',
       })
     );
 
@@ -139,6 +143,7 @@ describe('Edit Library Screen', () => {
         entry={sampleAnime}
         onBack={mockBack}
         onSave={mockSave}
+        onDelete={mockDelete}
       />
     );
 
@@ -149,7 +154,7 @@ describe('Edit Library Screen', () => {
 
     await fireEvent.press(
       screen.getByRole('button', {
-        name: 'Save Changes (Preview)',
+        name: 'Save Changes',
       })
     );
 
@@ -168,6 +173,7 @@ describe('Edit Library Screen', () => {
         entry={sampleAnime}
         onBack={mockBack}
         onSave={mockSave}
+        onDelete={mockDelete}
       />
     );
 
@@ -178,7 +184,7 @@ describe('Edit Library Screen', () => {
 
     await fireEvent.press(
       screen.getByRole('button', {
-        name: 'Save Changes (Preview)',
+        name: 'Save Changes',
       })
     );
 
@@ -197,6 +203,7 @@ describe('Edit Library Screen', () => {
         entry={sampleAnime}
         onBack={mockBack}
         onSave={mockSave}
+        onDelete={mockDelete}
       />
     );
 
@@ -207,7 +214,7 @@ describe('Edit Library Screen', () => {
 
     await fireEvent.press(
       screen.getByRole('button', {
-        name: 'Save Changes (Preview)',
+        name: 'Save Changes',
       })
     );
 
@@ -226,6 +233,7 @@ describe('Edit Library Screen', () => {
         entry={sampleAnime}
         onBack={mockBack}
         onSave={mockSave}
+        onDelete={mockDelete}
       />
     );
 
@@ -236,7 +244,7 @@ describe('Edit Library Screen', () => {
 
     await fireEvent.press(
       screen.getByRole('button', {
-        name: 'Save Changes (Preview)',
+        name: 'Save Changes',
       })
     );
 
@@ -252,6 +260,7 @@ describe('Edit Library Screen', () => {
         entry={sampleAnime}
         onBack={mockBack}
         onSave={mockSave}
+        onDelete={mockDelete}
       />
     );
 
@@ -276,6 +285,7 @@ describe('Edit Library Screen', () => {
         entry={sampleAnime}
         onBack={mockBack}
         onSave={mockSave}
+        onDelete={mockDelete}
       />
     );
 
@@ -310,6 +320,7 @@ describe('Edit Library Screen', () => {
         entry={sampleManga}
         onBack={mockBack}
         onSave={mockSave}
+        onDelete={mockDelete}
       />
     );
 
@@ -343,6 +354,7 @@ describe('Edit Library Screen', () => {
       <EditLibraryScreen
         onBack={mockBack}
         onSave={mockSave}
+        onDelete={mockDelete}
       />
     );
 
@@ -358,5 +370,78 @@ describe('Edit Library Screen', () => {
 
     expect(mockBack).toHaveBeenCalledTimes(1);
     expect(mockSave).not.toHaveBeenCalled();
+  });
+
+  test('removes an entry only after confirmation', async () => {
+    mockDelete.mockResolvedValue(undefined);
+    await render(
+      <EditLibraryScreen
+        entry={sampleAnime}
+        onBack={mockBack}
+        onSave={mockSave}
+        onDelete={mockDelete}
+      />
+    );
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Remove from My Library' })
+    );
+    expect(mockDelete).not.toHaveBeenCalled();
+
+    await fireEvent.press(
+      screen.getByRole('button', {
+        name: 'Confirm remove from library',
+      })
+    );
+
+    expect(mockDelete).toHaveBeenCalledWith(sampleAnime.id);
+  });
+
+  test('can cancel removing an entry', async () => {
+    await render(
+      <EditLibraryScreen
+        entry={sampleAnime}
+        onBack={mockBack}
+        onSave={mockSave}
+        onDelete={mockDelete}
+      />
+    );
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Remove from My Library' })
+    );
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Keep Title' })
+    );
+
+    expect(mockDelete).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('button', { name: 'Remove from My Library' })
+    ).toBeTruthy();
+  });
+
+  test('shows an error when removing an entry fails', async () => {
+    mockDelete.mockRejectedValue(new Error('API request failed'));
+    await render(
+      <EditLibraryScreen
+        entry={sampleAnime}
+        onBack={mockBack}
+        onSave={mockSave}
+        onDelete={mockDelete}
+      />
+    );
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Remove from My Library' })
+    );
+    await fireEvent.press(
+      screen.getByRole('button', {
+        name: 'Confirm remove from library',
+      })
+    );
+
+    expect(
+      screen.getByText('Could not remove this title. Please try again.')
+    ).toBeTruthy();
   });
 });

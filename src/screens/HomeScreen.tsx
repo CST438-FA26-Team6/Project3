@@ -22,9 +22,6 @@ interface Props {
   onSearch?: () => void;
   onSettings?: () => void;
   onEdit?: (entryId: number) => void;
-
-  // TEMPORARY: Remove this after connecting real library data.
-  isPreview?: boolean;
 }
 
 // "ALL" is only used for filtering, not stored as a library status.
@@ -52,7 +49,6 @@ export default function HomeScreen({
   onSearch,
   onSettings,
   onEdit,
-  isPreview = false,
 }: Props) {
   const [selectedStatus, setSelectedStatus] =
     useState<StatusFilter>('ALL');
@@ -123,13 +119,6 @@ export default function HomeScreen({
               Search Titles
             </Text>
           </Pressable>
-        )}
-
-        {/* TEMPORARY: Sample library preview notice. */}
-        {isPreview && (
-          <Text style={styles.previewNotice}>
-            Preview: displaying sample library entries.
-          </Text>
         )}
 
         {/* Existing library status filters. */}
@@ -331,14 +320,6 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 16,
     fontWeight: 'bold',
-  },
-  previewNotice: {
-    color: '#775c28',
-    backgroundColor: '#fff3d6',
-    padding: 12,
-    borderRadius: 8,
-    marginTop: 18,
-    fontSize: 13,
   },
   filterSection: {
     marginTop: 24,

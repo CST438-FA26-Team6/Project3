@@ -12,7 +12,7 @@ export type LibraryStatus =
 // Identifies whether a title is anime or manga.
 export type MediaType = 'ANIME' | 'MANGA';
 
-// TEMPORARY: This interface must match the actual GET /api/library response.
+// Matches the response returned by GET /api/library.
 export interface LibraryEntry {
   id: number;
   title: string;

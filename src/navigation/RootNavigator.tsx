@@ -13,6 +13,7 @@ import LoginScreen from '../screens/LoginScreen';
 import EditLibraryScreen from '../screens/EditLibraryScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import TitleDetailsScreen from '../screens/TitleDetailsScreen';
+import AdminTitlesScreen from '../screens/AdminTitlesScreen';
 import type { LibraryEntry } from '../types/library';
 import type { RootStackParamList } from './types';
 
@@ -237,6 +238,9 @@ export default function RootNavigator() {
           {({ navigation }) => (
             <SettingsScreen
               onBack={() =>navigation.goBack()}
+              onManageTitles={() =>
+                navigation.navigate('AdminTitles')
+              }
               onSignedOut={async () => {
                 await clearToken();
                 navigation.reset({
@@ -248,6 +252,14 @@ export default function RootNavigator() {
                   ],
                 });
               }}
+            />
+          )}
+        </Stack.Screen>
+
+        <Stack.Screen name="AdminTitles">
+          {({ navigation }) => (
+            <AdminTitlesScreen
+              onBack={() => navigation.goBack()}
             />
           )}
         </Stack.Screen>

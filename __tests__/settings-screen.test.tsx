@@ -86,6 +86,8 @@ describe('Settings Screen', () => {
   });
 
   test('does not show admin settings for a regular user', async () => {
+    const mockManageTitles = jest.fn();
+
     (
       getUserProfile as jest.MockedFunction<
         typeof getUserProfile
@@ -101,6 +103,7 @@ describe('Settings Screen', () => {
       <SettingsScreen
         onBack={mockBack}
         onSignedOut={mockSignedOut}
+        onManageTitles={mockManageTitles}
       />
     );
 
@@ -109,11 +112,19 @@ describe('Settings Screen', () => {
     ).toBeNull();
 
     expect(
+      screen.queryByRole('button', {
+        name: 'Manage title records',
+      })
+    ).toBeNull();
+
+    expect(
       getAdminUsers
     ).not.toHaveBeenCalled();
   });
 
   test('shows admin settings for an admin', async () => {
+    const mockManageTitles = jest.fn();
+
     (
       getUserProfile as jest.MockedFunction<
         typeof getUserProfile
@@ -148,6 +159,7 @@ describe('Settings Screen', () => {
       <SettingsScreen
         onBack={mockBack}
         onSignedOut={mockSignedOut}
+        onManageTitles={mockManageTitles}
       />
     );
 
@@ -164,6 +176,14 @@ describe('Settings Screen', () => {
         name: 'Grant admin to regular-user',
       })
     ).toBeTruthy();
+
+    fireEvent.press(
+      screen.getByRole('button', {
+        name: 'Manage title records',
+      })
+    );
+
+    expect(mockManageTitles).toHaveBeenCalledTimes(1);
   });
 
   test('does not allow an admin to revoke their own role', async () => {

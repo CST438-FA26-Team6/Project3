@@ -25,3 +25,21 @@ export function searchTitles(
 ): Promise<TitleSearchResult[]> {
   return apiRequest<TitleSearchResult[]>(buildTitleSearchPath(query, type));
 }
+
+export type UpdateTitleRequest = Omit<TitleSearchResult, 'id'>;
+
+export function updateTitle(
+  titleId: number,
+  request: UpdateTitleRequest
+): Promise<TitleSearchResult> {
+  return apiRequest<TitleSearchResult>(`/api/titles/${titleId}`, {
+    method: 'PUT',
+    body: JSON.stringify(request),
+  });
+}
+
+export function deleteTitle(titleId: number): Promise<void> {
+  return apiRequest<void>(`/api/titles/${titleId}`, {
+    method: 'DELETE',
+  });
+}

@@ -20,6 +20,7 @@ interface Props {
 
   // The parent screen handles saving to the backend.
   onSave: (updatedEntry: LibraryEntry) => void | Promise<void>;
+  onDelete: (entryId: number) => void | Promise<void>;
 }
 
 const statusLabels: Record<LibraryStatus, string> = {
@@ -59,6 +60,7 @@ export default function EditLibraryScreen({
   entry,
   onBack,
   onSave,
+  onDelete,
 }: Props) {
   const [status, setStatus] = useState<LibraryStatus>(
     entry?.status ?? 'WATCHING'
@@ -76,6 +78,9 @@ export default function EditLibraryScreen({
 
   // Prevent the user from submitting the same update twice.
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const isBusy = isSaving || isDeleting;
 
   const progressUnit =
     entry?.mediaType === 'MANGA' ? 'Chapters' : 'Episodes';
@@ -85,7 +90,7 @@ export default function EditLibraryScreen({
     : [];
 
   async function handleSave() {
-    if (!entry || isSaving) {
+    if (!entry || isBusy) {
       return;
     }
 
@@ -126,7 +131,6 @@ export default function EditLibraryScreen({
 
       newRating = Number(ratingText);
 
-      // TEMPORARY: Confirm the rating scale with the backend.
       if (!Number.isSafeInteger(newRating) || newRating > 10) {
         setError('Rating must be a whole number from 0 to 10.');
         return;
@@ -157,6 +161,22 @@ export default function EditLibraryScreen({
       );
     } finally {
       setIsSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (!entry || isBusy) {
+      return;
+    }
+
+    try {
+      setError(null);
+      setIsDeleting(true);
+      await onDelete(entry.id);
+    } catch {
+      setError('Could not remove this title. Please try again.');
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -195,7 +215,7 @@ export default function EditLibraryScreen({
       <ScrollView contentContainerStyle={styles.content}>
         <Pressable
           accessibilityRole="button"
-          disabled={isSaving}
+          disabled={isBusy}
           onPress={onBack}
           style={styles.backButton}
         >
@@ -219,12 +239,6 @@ export default function EditLibraryScreen({
             {entry.mediaType === 'ANIME' ? 'Anime' : 'Manga'}
           </Text>
 
-          {/* This notice stays until the backend is connected. */}
-          <Text style={styles.previewNotice}>
-            Backend saving is being integrated.
-            The update endpoint is not available yet.
-          </Text>
-
           <Text style={styles.sectionHeading}>
             Tracking Status
           </Text>
@@ -240,9 +254,9 @@ export default function EditLibraryScreen({
                   accessibilityLabel={`Set status to ${statusLabels[option]}`}
                   accessibilityState={{
                     selected: isSelected,
-                    disabled: isSaving,
+                    disabled: isBusy,
                   }}
-                  disabled={isSaving}
+                  disabled={isBusy}
                   onPress={() => {
                     setStatus(option);
                     setError(null);
@@ -280,7 +294,7 @@ export default function EditLibraryScreen({
           <TextInput
             accessibilityLabel={`${progressUnit} progress`}
             value={progress}
-            editable={!isSaving}
+            editable={!isBusy}
             onChangeText={(value) => {
               setProgress(value);
               setError(null);
@@ -295,14 +309,13 @@ export default function EditLibraryScreen({
           </Text>
 
           <Text style={styles.fieldDescription}>
-            TEMPORARY: Enter a whole number from 0 to 10,
-            or leave blank for Not rated.
+            Enter a whole number from 0 to 10, or leave blank for Not rated.
           </Text>
 
           <TextInput
             accessibilityLabel="Rating"
             value={rating}
-            editable={!isSaving}
+            editable={!isBusy}
             onChangeText={(value) => {
               setRating(value);
               setError(null);
@@ -323,13 +336,13 @@ export default function EditLibraryScreen({
 
           <Pressable
             accessibilityRole="button"
-            accessibilityState={{ disabled: isSaving }}
-            disabled={isSaving}
+            accessibilityState={{ disabled: isBusy }}
+            disabled={isBusy}
             onPress={handleSave}
             style={({ pressed }) => [
               styles.primaryButton,
               pressed && styles.pressedButton,
-              isSaving && styles.disabledButton,
+              isBusy && styles.disabledButton,
             ]}
           >
             {isSaving ? (
@@ -341,14 +354,14 @@ export default function EditLibraryScreen({
               </View>
             ) : (
               <Text style={styles.primaryButtonText}>
-                Save Changes (Preview)
+                Save Changes
               </Text>
             )}
           </Pressable>
 
           <Pressable
             accessibilityRole="button"
-            disabled={isSaving}
+            disabled={isBusy}
             onPress={onBack}
             style={({ pressed }) => [
               styles.cancelButton,
@@ -359,6 +372,67 @@ export default function EditLibraryScreen({
               Cancel
             </Text>
           </Pressable>
+
+          <View style={styles.dangerSection}>
+            <Text style={styles.dangerHeading}>
+              Remove from Library
+            </Text>
+            <Text style={styles.fieldDescription}>
+              This removes the title and its tracking progress from your
+              library.
+            </Text>
+
+            {confirmingDelete ? (
+              <View style={styles.deleteActions}>
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={isBusy}
+                  onPress={() => setConfirmingDelete(false)}
+                  style={styles.cancelDeleteButton}
+                >
+                  <Text style={styles.cancelDeleteButtonText}>
+                    Keep Title
+                  </Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Confirm remove from library"
+                  disabled={isBusy}
+                  onPress={handleDelete}
+                  style={({ pressed }) => [
+                    styles.deleteButton,
+                    pressed && styles.pressedButton,
+                    isBusy && styles.disabledButton,
+                  ]}
+                >
+                  {isDeleting ? (
+                    <ActivityIndicator color="#ffffff" />
+                  ) : (
+                    <Text style={styles.deleteButtonText}>
+                      Remove Title
+                    </Text>
+                  )}
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                disabled={isBusy}
+                onPress={() => {
+                  setConfirmingDelete(true);
+                  setError(null);
+                }}
+                style={({ pressed }) => [
+                  styles.deleteOutlineButton,
+                  pressed && styles.pressedButton,
+                ]}
+              >
+                <Text style={styles.deleteOutlineButtonText}>
+                  Remove from My Library
+                </Text>
+              </Pressable>
+            )}
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -423,15 +497,6 @@ const styles = StyleSheet.create({
     color: '#746b94',
     fontSize: 14,
     marginTop: 8,
-  },
-  previewNotice: {
-    color: '#775c28',
-    backgroundColor: '#fff3d6',
-    padding: 12,
-    borderRadius: 8,
-    marginTop: 20,
-    fontSize: 13,
-    lineHeight: 20,
   },
   sectionHeading: {
     color: '#242038',
@@ -519,6 +584,59 @@ const styles = StyleSheet.create({
   cancelButtonText: {
     color: '#51427e',
     fontSize: 15,
+    fontWeight: 'bold',
+  },
+  dangerSection: {
+    borderTopColor: '#ead7da',
+    borderTopWidth: 1,
+    marginTop: 18,
+    paddingTop: 20,
+  },
+  dangerHeading: {
+    color: '#8f2230',
+    fontSize: 17,
+    fontWeight: 'bold',
+    marginBottom: 8,
+  },
+  deleteActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  cancelDeleteButton: {
+    alignItems: 'center',
+    borderColor: '#d8d3e6',
+    borderRadius: 10,
+    borderWidth: 1,
+    flexGrow: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  cancelDeleteButtonText: {
+    color: '#51427e',
+    fontWeight: 'bold',
+  },
+  deleteButton: {
+    alignItems: 'center',
+    backgroundColor: '#a32323',
+    borderRadius: 10,
+    flexGrow: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  deleteButtonText: {
+    color: '#ffffff',
+    fontWeight: 'bold',
+  },
+  deleteOutlineButton: {
+    alignItems: 'center',
+    borderColor: '#a32323',
+    borderRadius: 10,
+    borderWidth: 1,
+    paddingVertical: 13,
+  },
+  deleteOutlineButtonText: {
+    color: '#a32323',
     fontWeight: 'bold',
   },
   pressedButton: {

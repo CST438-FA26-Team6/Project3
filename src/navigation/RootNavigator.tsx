@@ -5,49 +5,17 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
 import {clearToken,getToken,} from '../auth/tokenStore';
-import { addLibraryEntry, updateLibraryEntry } from '../api/library';
 import { getUserProfile } from '../api/users';
+import { useLibraryEntries } from '../hooks/useLibraryEntries';
 import HomeScreen from '../screens/HomeScreen';
 import SearchScreen from '../screens/SearchScreen';
 import LoginScreen from '../screens/LoginScreen';
 import EditLibraryScreen from '../screens/EditLibraryScreen';
 import SettingsScreen from '../screens/SettingsScreen';
 import TitleDetailsScreen from '../screens/TitleDetailsScreen';
-import type { LibraryEntry } from '../types/library';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
-
-// TEMPORARY: Sample entries until the real library API is available.
-const sampleLibrary: LibraryEntry[] = [
-  {
-    id: 1,
-    title: 'Sample Anime',
-    mediaType: 'ANIME',
-    status: 'WATCHING',
-    progress: 8,
-    total: 12,
-    rating: 8,
-  },
-  {
-    id: 2,
-    title: 'Sample Manga',
-    mediaType: 'MANGA',
-    status: 'READING',
-    progress: 15,
-    total: 40,
-    rating: 9,
-  },
-  {
-    id: 3,
-    title: 'Completed Anime Example',
-    mediaType: 'ANIME',
-    status: 'COMPLETED',
-    progress: 24,
-    total: 24,
-    rating: 10,
-  },
-];
 
 function SearchTitlesRoute({
   navigation,
@@ -74,10 +42,16 @@ export default function RootNavigator() {
   const [initialRoute, setInitialRoute] = useState<
     'Login' | 'Home' | null
   >(null);
-
-  // TEMPORARY: Display sample data until library loading is added.
-  const [entries, setEntries] =
-    useState<LibraryEntry[]>(sampleLibrary);
+  const {
+    entries,
+    loading: libraryLoading,
+    error: libraryError,
+    loadLibrary,
+    createLibraryEntry,
+    saveLibraryEntry,
+    removeLibraryEntry,
+    clearLibrary,
+  } = useLibraryEntries();
 
   useEffect(() => {
     async function restoreSession() {
@@ -100,45 +74,6 @@ export default function RootNavigator() {
 
     restoreSession();
   }, []);
-
-  // Save changes through the shared frontend API client.
-  async function saveLibraryEntry(
-    updatedEntry: LibraryEntry
-  ): Promise<void> {
-    const savedEntry = await updateLibraryEntry(
-      updatedEntry.id,
-      {
-        status: updatedEntry.status,
-        progress: updatedEntry.progress,
-        rating: updatedEntry.rating,
-      }
-    );
-
-    // Only update the screen after the backend confirms the save.
-    setEntries((currentEntries) =>
-      currentEntries.map((entry) =>
-        entry.id === savedEntry.id ? savedEntry : entry
-      )
-    );
-  }
-
-  async function createLibraryEntry(
-    titleId: number,
-    status: LibraryEntry['status']
-  ): Promise<void> {
-    const savedEntry = await addLibraryEntry({
-      titleId,
-      status,
-    });
-
-    setEntries((currentEntries) => {
-      if (currentEntries.some((entry) => entry.id === savedEntry.id)) {
-        return currentEntries;
-      }
-
-      return [savedEntry, ...currentEntries];
-    });
-  }
 
   if (!initialRoute) {
     return (
@@ -168,11 +103,19 @@ export default function RootNavigator() {
         />
 
         {/* Display the library and allow users to edit entries. */}
-        <Stack.Screen name="Home">
+        <Stack.Screen
+          name="Home"
+          listeners={{
+            focus: () => {
+              void loadLibrary();
+            },
+          }}
+        >
           {({ navigation }) => (
             <HomeScreen
               entries={entries}
-              isPreview
+              loading={libraryLoading}
+              error={libraryError}
               onSearch={() =>
                 navigation.navigate('SearchTitles')
               }
@@ -228,6 +171,10 @@ export default function RootNavigator() {
                   // Return to the library after a successful save.
                   navigation.goBack();
                 }}
+                onDelete={async (entryId) => {
+                  await removeLibraryEntry(entryId);
+                  navigation.goBack();
+                }}
               />
             );
           }}
@@ -239,6 +186,7 @@ export default function RootNavigator() {
               onBack={() =>navigation.goBack()}
               onSignedOut={async () => {
                 await clearToken();
+                clearLibrary();
                 navigation.reset({
                   index: 0,
                   routes: [

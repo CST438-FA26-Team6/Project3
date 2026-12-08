@@ -16,9 +16,25 @@ jobs:
     name: Test and web build
     runs-on: ubuntu-latest
 
+    env:
+      POSTGRES_DB: project3
+      POSTGRES_USER: project3
+      POSTGRES_PASSWORD: e2e-postgres-password
+      APP_JWT_ISSUER: http://localhost:8080
+      APP_JWT_SECRET_BASE64: ${{ secrets.APP_JWT_SECRET_BASE64 }}
+      APP_JWT_TTL: PT1H
+      APP_CORS_ORIGINS: http://localhost:8081
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v6
+
+      - name: Checkout backend repository
+        uses: actions/checkout@v6
+        with:
+          repository: CST438-FA26-Team6/Project3-backend
+          path: backend
+          ref: feature/e2ecompose
 
       - name: Setup Node.js
         uses: actions/setup-node@v7
@@ -35,10 +51,75 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: Run PRD-4 end-to-end test
+      - name: Start backend API and PostgreSQL
+        working-directory: backend
+        run: >
+          docker compose
+          -f compose.yaml
+          -f compose.e2e.yml
+          up -d --build
+
+      - name: Wait for backend health
+        run: |
+          for attempt in {1..60}; do
+            if curl --fail --silent http://localhost:8080/actuator/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Backend did not become healthy."
+
+          docker compose \
+            -f backend/compose.yaml \
+            -f backend/compose.e2e.yml \
+            logs
+
+          exit 1
+
+      - name: Seed E2E database
+        working-directory: backend
+        run: |
+          docker compose \
+            -f compose.yaml \
+            -f compose.e2e.yml \
+            exec -T db \
+            psql \
+            -U project3 \
+            -d project3 \
+            < scripts/seed.sql
+
+          docker compose \
+            -f compose.yaml \
+            -f compose.e2e.yml \
+            exec -T db \
+            psql \
+            -U project3 \
+            -d project3 \
+            -c "DELETE FROM library_entries WHERE user_id = '00000000-0000-0000-0000-000000000001';"
+
+      - name: Run Playwright end-to-end tests
         env:
           EXPO_PUBLIC_API_URL: http://localhost:8080
         run: npm run test:e2e
+
+      - name: Show backend logs on failure
+        if: failure()
+        working-directory: backend
+        run: >
+          docker compose
+          -f compose.yaml
+          -f compose.e2e.yml
+          logs
+
+      - name: Stop backend stack
+        if: always()
+        working-directory: backend
+        run: >
+          docker compose
+          -f compose.yaml
+          -f compose.e2e.yml
+          down -v
 
       - name: Build Expo web
         env:

@@ -17,11 +17,18 @@ import type { LibraryEntry, LibraryStatus } from '../types/library';
 // Information passed into the Home Screen.
 interface Props {
   entries?: LibraryEntry[];
+  page?: number;
+  totalPages?: number;
+  totalEntries?: number;
+  hasPreviousPage?: boolean;
+  hasNextPage?: boolean;
   loading?: boolean;
   error?: string | null;
   onSearch?: () => void;
   onSettings?: () => void;
   onEdit?: (entryId: number) => void;
+  onPreviousPage?: () => void | Promise<void>;
+  onNextPage?: () => void | Promise<void>;
 }
 
 // "ALL" is only used for filtering, not stored as a library status.
@@ -44,11 +51,18 @@ const statusFilters: {
 // Displays the user's personal anime and manga library.
 export default function HomeScreen({
   entries = [],
+  page = 0,
+  totalPages = 0,
+  totalEntries = entries.length,
+  hasPreviousPage = false,
+  hasNextPage = false,
   loading = false,
   error = null,
   onSearch,
   onSettings,
   onEdit,
+  onPreviousPage,
+  onNextPage,
 }: Props) {
   const [selectedStatus, setSelectedStatus] =
     useState<StatusFilter>('ALL');
@@ -229,8 +243,12 @@ export default function HomeScreen({
         ) : (
           <View style={styles.libraryList}>
             <Text style={styles.entryCount}>
-              {filteredEntries.length}{' '}
-              {filteredEntries.length === 1
+              {selectedStatus === 'ALL'
+                ? totalEntries
+                : filteredEntries.length}{' '}
+              {(selectedStatus === 'ALL'
+                ? totalEntries
+                : filteredEntries.length) === 1
                 ? 'title'
                 : 'titles'}
             </Text>
@@ -243,6 +261,56 @@ export default function HomeScreen({
                 onEdit={onEdit}
               />
             ))}
+
+            {totalPages > 1 && (
+              <View style={styles.pagination}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Previous library page"
+                  accessibilityState={{
+                    disabled: !hasPreviousPage,
+                  }}
+                  disabled={!hasPreviousPage || loading}
+                  onPress={onPreviousPage}
+                  style={({ pressed }) => [
+                    styles.pageButton,
+                    (!hasPreviousPage || loading) &&
+                      styles.disabledPageButton,
+                    pressed && hasPreviousPage &&
+                      styles.pressedButton,
+                  ]}
+                >
+                  <Text style={styles.pageButtonText}>
+                    Previous
+                  </Text>
+                </Pressable>
+
+                <Text style={styles.pageNumber}>
+                  Page {page + 1} of {totalPages}
+                </Text>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Next library page"
+                  accessibilityState={{
+                    disabled: !hasNextPage,
+                  }}
+                  disabled={!hasNextPage || loading}
+                  onPress={onNextPage}
+                  style={({ pressed }) => [
+                    styles.pageButton,
+                    (!hasNextPage || loading) &&
+                      styles.disabledPageButton,
+                    pressed && hasNextPage &&
+                      styles.pressedButton,
+                  ]}
+                >
+                  <Text style={styles.pageButtonText}>
+                    Next
+                  </Text>
+                </Pressable>
+              </View>
+            )}
           </View>
         )}
       </ScrollView>
@@ -380,6 +448,31 @@ const styles = StyleSheet.create({
     color: '#666477',
     fontSize: 14,
     marginBottom: 12,
+  },
+  pagination: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 20,
+  },
+  pageButton: {
+    backgroundColor: '#51427e',
+    borderRadius: 10,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+  },
+  disabledPageButton: {
+    opacity: 0.4,
+  },
+  pageButtonText: {
+    color: '#ffffff',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  pageNumber: {
+    color: '#444153',
+    fontSize: 14,
+    fontWeight: '600',
   },
   loading: {
     marginTop: 40,

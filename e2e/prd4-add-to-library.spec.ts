@@ -45,12 +45,20 @@ test('signed-in user adds a title to My Library', async ({ page }) => {
   };
   let libraryEntries: typeof addedEntry[] = [];
 
-  await page.route('**/api/library', async (route) => {
+  await page.route('**/api/library**', async (route) => {
     if (route.request().method() === 'GET') {
       await route.fulfill({
         contentType: 'application/json',
         status: 200,
-        body: JSON.stringify(libraryEntries),
+        body: JSON.stringify({
+          content: libraryEntries,
+          page: 0,
+          size: 5,
+          totalElements: libraryEntries.length,
+          totalPages: libraryEntries.length === 0 ? 0 : 1,
+          first: true,
+          last: true,
+        }),
       });
       return;
     }

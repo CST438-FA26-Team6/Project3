@@ -31,11 +31,47 @@ describe('Library Entry Update API', () => {
         rating: null,
       },
     ];
+    const response = {
+      content: entries,
+      page: 0,
+      size: 5,
+      totalElements: 1,
+      totalPages: 1,
+      first: true,
+      last: true,
+    };
+    mockApiRequest.mockResolvedValue(response);
+
+    await expect(getLibraryEntries()).resolves.toEqual(response);
+
+    expect(mockApiRequest).toHaveBeenCalledWith(
+      '/api/library?page=0&size=5'
+    );
+  });
+
+  test('supports the previous non-paginated response during deployment', async () => {
+    const entries = [
+      {
+        id: 9,
+        title: 'Cowboy Bebop',
+        mediaType: 'ANIME',
+        status: 'WATCHING',
+        progress: 0,
+        total: 26,
+        rating: null,
+      },
+    ];
     mockApiRequest.mockResolvedValue(entries);
 
-    await expect(getLibraryEntries()).resolves.toEqual(entries);
-
-    expect(mockApiRequest).toHaveBeenCalledWith('/api/library');
+    await expect(getLibraryEntries()).resolves.toEqual({
+      content: entries,
+      page: 0,
+      size: 1,
+      totalElements: 1,
+      totalPages: 1,
+      first: true,
+      last: true,
+    });
   });
 
   test('removes an entry from the signed-in users library', async () => {

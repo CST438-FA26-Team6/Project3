@@ -45,9 +45,16 @@ export default function RootNavigator() {
   >(null);
   const {
     entries,
+    page: libraryPage,
+    totalPages: libraryTotalPages,
+    totalEntries: libraryTotalEntries,
+    hasPreviousPage,
+    hasNextPage,
     loading: libraryLoading,
     error: libraryError,
     loadLibrary,
+    loadPreviousPage,
+    loadNextPage,
     createLibraryEntry,
     saveLibraryEntry,
     removeLibraryEntry,
@@ -115,6 +122,11 @@ export default function RootNavigator() {
           {({ navigation }) => (
             <HomeScreen
               entries={entries}
+              page={libraryPage}
+              totalPages={libraryTotalPages}
+              totalEntries={libraryTotalEntries}
+              hasPreviousPage={hasPreviousPage}
+              hasNextPage={hasNextPage}
               loading={libraryLoading}
               error={libraryError}
               onSearch={() =>
@@ -128,6 +140,8 @@ export default function RootNavigator() {
                  entryId,
                })
               }
+              onPreviousPage={loadPreviousPage}
+              onNextPage={loadNextPage}
             />
           )}
         </Stack.Screen>

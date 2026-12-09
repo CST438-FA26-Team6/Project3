@@ -2,8 +2,41 @@
 import { apiRequest } from './client';
 import type { LibraryEntry } from '../types/library';
 
-export function getLibraryEntries(): Promise<LibraryEntry[]> {
-  return apiRequest<LibraryEntry[]>('/api/library');
+export interface PaginatedLibraryResponse {
+  content: LibraryEntry[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  first: boolean;
+  last: boolean;
+}
+
+type LibraryResponse = PaginatedLibraryResponse | LibraryEntry[];
+
+export async function getLibraryEntries(
+  page = 0,
+  size = 5
+): Promise<PaginatedLibraryResponse> {
+  const response = await apiRequest<LibraryResponse>(
+    `/api/library?page=${page}&size=${size}`
+  );
+
+  // Accept the paginated response and the previous array response so the
+  // frontend remains usable while the backend deployment is rolling out.
+  if (Array.isArray(response)) {
+    return {
+      content: response,
+      page: 0,
+      size: response.length,
+      totalElements: response.length,
+      totalPages: response.length === 0 ? 0 : 1,
+      first: true,
+      last: true,
+    };
+  }
+
+  return response;
 }
 
 export type CreateLibraryEntryRequest = Pick<

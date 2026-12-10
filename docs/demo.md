@@ -56,7 +56,7 @@ I added tests to make sure updating and filtering worked correctly, and all my b
 ### Jessika
 
 **About:**  
-I did a total of 28 PRs and 36 commits.
+I did a total of 34 PRs and 42 commits.
 
 **Vertical Slice:**  
 Here is my vertical slice. As I said previously, I worked on Auth, User, and Admin.
